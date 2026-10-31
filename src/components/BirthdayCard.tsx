@@ -31,6 +31,8 @@ const CARD_SCALE = 0.25;
 const CARD_WIDTH = 4 * CARD_SCALE;
 const CARD_HEIGHT = 3 * CARD_SCALE;
 const CAMERA_DISTANCE = 1.2;
+// Leave a small margin around the card when fitting it to narrow screens.
+const CARD_FIT_MARGIN = 1.08;
 const CAMERA_Y_FLOOR = 0.8;
 const HOVER_LIFT = 0.04;
 
@@ -44,7 +46,7 @@ export function BirthdayCard({
   children,
 }: BirthdayCardProps) {
   const groupRef = useRef<Group>(null);
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const [isHovered, setIsHovered] = useState(false);
 
   useCursor(isHovered || isActive, "pointer");
@@ -94,11 +96,21 @@ export function BirthdayCard({
     const rotationTarget = tmpQuaternion;
 
     if (isActive) {
+      // On portrait screens, pull the card back far enough to fit its width.
+      const fov = "fov" in camera ? (camera.fov as number) : 50;
+      const halfHeight = Math.tan((fov * Math.PI) / 360);
+      const aspect = size.width / Math.max(size.height, 1);
+      const fitDistance = Math.max(
+        (CARD_WIDTH / 2) * CARD_FIT_MARGIN / (halfHeight * aspect),
+        (CARD_HEIGHT / 2) * CARD_FIT_MARGIN / halfHeight
+      );
+      const distance = Math.max(CAMERA_DISTANCE, fitDistance);
+
       positionTarget.copy(camera.position);
       positionTarget.add(
         tmpDirection
           .copy(camera.getWorldDirection(tmpDirection))
-          .multiplyScalar(CAMERA_DISTANCE)
+          .multiplyScalar(distance)
       );
       positionTarget.add(cameraOffset);
       if (positionTarget.y < CAMERA_Y_FLOOR) {

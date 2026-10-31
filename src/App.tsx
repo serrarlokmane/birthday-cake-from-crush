@@ -62,7 +62,9 @@ const ORBIT_INITIAL_RADIUS = 3;
 const ORBIT_INITIAL_HEIGHT = 1;
 const ORBIT_INITIAL_AZIMUTH = Math.PI / 2;
 const ORBIT_MIN_DISTANCE = 2;
-const ORBIT_MAX_DISTANCE = 8;
+const ORBIT_MAX_DISTANCE = 10;
+// Narrow (portrait) screens see less of the scene sideways, so start further away.
+const ORBIT_PORTRAIT_MAX_RADIUS = 6.5;
 const ORBIT_MIN_POLAR = Math.PI * 0;
 const ORBIT_MAX_POLAR = Math.PI / 2;
 
@@ -315,12 +317,22 @@ function AnimatedScene({
 function ConfiguredOrbitControls() {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const camera = useThree((state) => state.camera);
+  const getState = useThree((state) => state.get);
 
   useEffect(() => {
+    // Read the size once on mount so resizes (e.g. the mobile address bar) don't reset the view.
+    const { size } = getState();
+    const aspect = size.width / Math.max(size.height, 1);
+    const radius = clamp(
+      ORBIT_INITIAL_RADIUS / Math.min(aspect, 1),
+      ORBIT_INITIAL_RADIUS,
+      ORBIT_PORTRAIT_MAX_RADIUS
+    );
+    const height = ORBIT_INITIAL_HEIGHT * (radius / ORBIT_INITIAL_RADIUS);
     const offset = new Vector3(
-      Math.sin(ORBIT_INITIAL_AZIMUTH) * ORBIT_INITIAL_RADIUS,
-      ORBIT_INITIAL_HEIGHT,
-      Math.cos(ORBIT_INITIAL_AZIMUTH) * ORBIT_INITIAL_RADIUS
+      Math.sin(ORBIT_INITIAL_AZIMUTH) * radius,
+      height,
+      Math.cos(ORBIT_INITIAL_AZIMUTH) * radius
     );
     const cameraPosition = ORBIT_TARGET.clone().add(offset);
     camera.position.copy(cameraPosition);
@@ -331,7 +343,7 @@ function ConfiguredOrbitControls() {
       controls.target.copy(ORBIT_TARGET);
       controls.update();
     }
-  }, [camera]);
+  }, [camera, getState]);
 
   return (
     <OrbitControls
@@ -614,7 +626,7 @@ export default function App() {
         </button>
       )}
       <Canvas
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
         gl={{ alpha: true }}
         style={{ background: "transparent" }}
         onCreated={({ gl }) => {
@@ -637,7 +649,7 @@ export default function App() {
           />
           <directionalLight intensity={0.5} position={[2, 10, 0]} color={[1, 0.9, 0.95]}/>
           <Environment
-            files={["/shanghai_bund_4k.hdr"]}
+            files={["/shanghai_bund_1k.hdr"]}
             backgroundRotation={[0, 3.3, 0]}
             environmentRotation={[0, 3.3, 0]}
             background
