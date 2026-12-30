@@ -80,7 +80,7 @@ const BACKGROUND_FADE_START = Math.max(
 );
 
 const TYPED_LINES = [
-  "> EMNA",
+  "> SALABIL",
   "...",
   "> today is your birthday",
   "...",
